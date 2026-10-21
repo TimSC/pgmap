@@ -309,6 +309,12 @@ public:
 	// latest whose activity records are timed at or before it; 0 if none is.
 	// For a map query of that moment, with PgMapQuery::SetAtomicEditId.
 	int64_t GetAtomicEditIdAtTime(int64_t timestamp);
+	// Whether anything within bbox (min lon, min lat, max lon, max lat) has
+	// been edited since the atomic edit sinceAtomicEditId (0: since the map
+	// was imported); see DbChangedSince for what is and isn't seen. A map
+	// renderer that keeps the newest atomic edit of what it drew asks this to
+	// know whether to draw it again.
+	bool ChangedSince(const std::vector<double> &bbox, int64_t sinceAtomicEditId);
 	// The same IDs as attributes for the root element of an OSM XML document.
 	std::map<std::string, std::string> GetLatestEditIdAttribs();
 	// Inclusive row range; lastId/atomicEditId zero means no corresponding filter.

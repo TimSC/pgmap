@@ -505,6 +505,65 @@ int64_t DbGetAtomicEditIdAtTime(pqxx::connection &c, pqxx::transaction_base *wor
 	return found.empty() ? 0 : found[0][0].as<int64_t>();
 }
 
+bool DbChangedSince(pqxx::connection &c, pqxx::transaction_base *work,
+	const std::string &parentPrefix, const std::string &tablePrefix,
+	const std::vector<double> &bbox, int64_t sinceAtomicEditId)
+{
+	if(bbox.size() != 4)
+		throw invalid_argument("bbox must have four values");
+	stringstream areaSql;
+	areaSql.precision(17);
+	areaSql << "ST_MakeEnvelope(" << bbox[0] << "," << bbox[1] << "," << bbox[2] << "," << bbox[3] << ",4326)";
+	const string area = areaSql.str(), since = to_string(sinceAtomicEditId);
+	auto t = [&](const string &prefix, const string &name) { return c.quote_name(prefix + name); };
+
+	std::vector<string> conditions = {
+		// Made or changed since: the live versions in the edited table set
+		"EXISTS (SELECT 1 FROM " + t(tablePrefix, "livenodes") + " o WHERE o.atomic_edit_id > " + since +
+			" AND o.geom && " + area + ")",
+		"EXISTS (SELECT 1 FROM " + t(tablePrefix, "liveways") + " o WHERE o.atomic_edit_id > " + since +
+			" AND o.bbox && " + area + ")",
+		// A relation's box may be two either side of the antimeridian, which
+		// && sees as one round the world
+		"EXISTS (SELECT 1 FROM " + t(tablePrefix, "liverelations") + " o WHERE o.atomic_edit_id > " + since +
+			" AND o.bbox && " + area + " AND ST_Intersects(o.bbox, " + area + "))",
+		// Replaced or deleted since: where the old versions were. An old node
+		// has its position; an old way or relation has no box, so where its
+		// members are now
+		"EXISTS (SELECT 1 FROM " + t(tablePrefix, "oldnodes") + " o WHERE o.superseded_atomic_edit_id > " + since +
+			" AND o.geom && " + area + ")",
+		"EXISTS (SELECT 1 FROM " + t(tablePrefix, "oldways") + " o WHERE o.superseded_atomic_edit_id > " + since +
+			" AND EXISTS (SELECT 1 FROM jsonb_array_elements_text(o.members) e(ref) JOIN " +
+			t(tablePrefix, "visiblenodes") + " n ON n.id = e.ref::bigint WHERE n.geom && " + area + "))",
+		"EXISTS (SELECT 1 FROM " + t(tablePrefix, "oldrelations") + " o, jsonb_array_elements(o.members) e(m) WHERE "
+			"o.superseded_atomic_edit_id > " + since + " AND ("
+			"(e.m->>0 = 'node' AND EXISTS (SELECT 1 FROM " + t(tablePrefix, "visiblenodes") + " n WHERE "
+			"n.id = (e.m->>1)::bigint AND n.geom && " + area + ")) OR "
+			"(e.m->>0 = 'way' AND EXISTS (SELECT 1 FROM " + t(tablePrefix, "visibleways") + " w WHERE "
+			"w.id = (e.m->>1)::bigint AND w.bbox && " + area + "))))",
+	};
+	// Objects of the table set underneath taken over since, by being edited
+	// or deleted: where it has them
+	if(!parentPrefix.empty() && parentPrefix != tablePrefix)
+	{
+		conditions.push_back("EXISTS (SELECT 1 FROM " + t(tablePrefix, "nodeids") + " i JOIN " +
+			t(parentPrefix, "livenodes") + " o ON o.id = i.id WHERE i.superseded_atomic_edit_id > " + since +
+			" AND o.geom && " + area + ")");
+		conditions.push_back("EXISTS (SELECT 1 FROM " + t(tablePrefix, "wayids") + " i JOIN " +
+			t(parentPrefix, "liveways") + " o ON o.id = i.id WHERE i.superseded_atomic_edit_id > " + since +
+			" AND o.bbox && " + area + ")");
+		conditions.push_back("EXISTS (SELECT 1 FROM " + t(tablePrefix, "relationids") + " i JOIN " +
+			t(parentPrefix, "liverelations") + " o ON o.id = i.id WHERE i.superseded_atomic_edit_id > " + since +
+			" AND o.bbox && " + area + " AND ST_Intersects(o.bbox, " + area + "))");
+	}
+
+	// One statement, so that it sees the map at one moment
+	string sql = "SELECT ";
+	for(size_t i = 0; i < conditions.size(); i++)
+		sql += (i ? " OR " : "") + conditions[i];
+	return work->exec(sql)[0][0].as<bool>();
+}
+
 // ************* Recording activity outside an upload *************
 
 static const char *ACTIVITY_TYPE_NAMES[3] = {"node", "way", "relation"};

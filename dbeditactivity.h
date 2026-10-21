@@ -116,6 +116,19 @@ void DbGetLatestEditIds(pqxx::connection &c, pqxx::transaction_base *work,
 int64_t DbGetAtomicEditIdAtTime(pqxx::connection &c, pqxx::transaction_base *work,
 	const std::string &tablePrefix, int64_t timestamp);
 
+// Whether anything within bbox (min lon, min lat, max lon, max lat) has been
+// edited since the atomic edit sinceAtomicEditId (0: since the map was
+// imported), from the edit IDs of the objects themselves (schema 16): an
+// object there made or changed since, or one that was there replaced or
+// deleted since. tablePrefix is the table set edits go to, parentPrefix the
+// one under it whose objects it can take over (empty for none). Not seen: a
+// way or relation changed only by an edit outside the area, such as a way
+// crossing it whose node outside it moves, which the edit copies without an
+// ID; nor edits from before the objects had IDs.
+bool DbChangedSince(pqxx::connection &c, pqxx::transaction_base *work,
+	const std::string &parentPrefix, const std::string &tablePrefix,
+	const std::vector<double> &bbox, int64_t sinceAtomicEditId);
+
 // bbox, or else wkt (a polygon or multipolygon), keeps only the rows that may
 // concern that area; see ActivityAreaCondition.
 void DbQueryEditActivityByIds(pqxx::connection &c, pqxx::transaction_base *work,

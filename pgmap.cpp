@@ -1871,6 +1871,15 @@ int64_t PgTransaction::GetAtomicEditIdAtTime(int64_t timestamp)
 	return DbGetAtomicEditIdAtTime(*dbconn, work.get(), this->tableActivePrefix, timestamp);
 }
 
+bool PgTransaction::ChangedSince(const std::vector<double> &bbox, int64_t sinceAtomicEditId)
+{
+	if(this->shareMode != "ACCESS SHARE" && this->shareMode != "EXCLUSIVE")
+		throw runtime_error("Database must be locked in ACCESS SHARE or EXCLUSIVE mode");
+	std::shared_ptr<pqxx::transaction_base> work(this->sharedWork->work);
+	if(!work) throw runtime_error("Transaction has been deleted");
+	return DbChangedSince(*dbconn, work.get(), this->tableStaticPrefix, this->tableActivePrefix, bbox, sinceAtomicEditId);
+}
+
 std::map<std::string, std::string> PgTransaction::GetLatestEditIdAttribs()
 {
 	auto ids = this->GetLatestEditIds();
