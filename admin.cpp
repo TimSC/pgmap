@@ -136,7 +136,7 @@ int main(int argc, char **argv)
 		cout << "h. Upgrade/downgrade index version" << endl;
 		cout << "i. Create/drop bbox indices" << endl;
 		cout << "j. Add/drop way and relation shapes (for map renderers)" << endl;
-		cout << "k. Split relation bboxes that go round the world (across the antimeridian)" << endl;
+		cout << "l. Fill in way and relation shapes (for map renderers)" << endl;
 
 		cout << endl << "q. Quit" << endl;
 
@@ -492,12 +492,25 @@ int main(int argc, char **argv)
 			continue;
 		}
 
-		if(inputStr == "k")
+		if(inputStr == "l")
 		{
+			bool updateStatic = false, updateActive = false, onlyMissing = false;
+			if(!ReadYesNo("Fill in the static tables' shapes?", updateStatic)) continue;
+			if(!ReadYesNo("Fill in the active tables' shapes?", updateActive)) continue;
+			if(!ReadYesNo("Only ways and relations that have no shape yet, as when taking up a run that was stopped?", onlyMissing)) continue;
+
+			// Without a transaction around the whole of it, so that the shapes
+			// are committed a batch at a time and a stopped run keeps what it did
 			std::shared_ptr<class PgAdmin> admin = pgMap.GetAdmin();
-			bool ok = admin->SplitWrappedRelationBboxes(verbose, errStr);
-			if(ok)
-				admin->Commit();
+			bool ok = false;
+			try
+			{
+				ok = admin->UpdateObjectShapes(verbose, updateStatic, updateActive, onlyMissing, errStr);
+			}
+			catch(const std::exception &e)
+			{
+				errStr.errStr = e.what();
+			}
 
 			if(ok)
 				cout << "All done, in " << Took(started) << "." << endl;
@@ -535,7 +548,7 @@ int main(int argc, char **argv)
 		if(inputStr == "j")
 		{
 			cout << "Ways and relations can keep their shapes, as lines and areas, for map renderers. "
-				"Edits keep them up to date, and \"Update way/relation bboxes\" (e) fills them in." << endl;
+				"Edits keep them up to date, and \"Fill in way and relation shapes\" (l) fills them in." << endl;
 			cout << "Add or drop (a/d)?" << endl;
 			std::string action;
 			ReadWord(action);
@@ -551,7 +564,7 @@ int main(int argc, char **argv)
 				admin->Commit();
 				cout << "All done, in " << Took(started) << "." << endl;
 				if(action == "a")
-					cout << "Run \"Update way/relation bboxes\" (e) to work out the shapes of what is there." << endl;
+					cout << "Run \"Fill in way and relation shapes\" (l) to work out the shapes of what is there." << endl;
 			}
 			else
 			{

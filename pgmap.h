@@ -441,16 +441,19 @@ public:
 	bool UpdateBboxes(int verbose, bool updateStatic, bool updateActive, class PgMapError &errStr,
 		bool onlyMissingWays = false);
 	bool CreateBboxIndices(int verbose, class PgMapError &errStr);
-	// Works out again, on every table set, the boxes of relations stored as
-	// one rectangle round the world when what they hold is spread across the
-	// antimeridian: they get two boxes, one either side (see
-	// DbSplitWrappedRelationBboxes). Quicker than UpdateBboxes, which ends
-	// with this, for maps whose boxes were worked out before it.
-	bool SplitWrappedRelationBboxes(int verbose, class PgMapError &errStr);
 	// Makes or drops the tables of the shapes of ways and relations, kept for
-	// map renderers, on every table set (see DbSetObjectShapes). "Update
-	// way/relation bboxes" fills them in, and edits keep them up to date.
+	// map renderers, on every table set (see DbSetObjectShapes). They start
+	// empty: UpdateObjectShapes fills them in, and edits keep them up to date.
 	bool SetObjectShapes(bool enabled, int verbose, class PgMapError &errStr);
+	// Works out the shapes of the ways and relations of the table sets asked
+	// for (see DbUpdateObjectShapes), the static ones first, which the active
+	// ones' relations may be made from, and in each, ways before the
+	// relations made from them. With onlyMissing, those that have one are
+	// passed over, which takes up a run that was stopped. Got from
+	// GetAdmin() with no transaction, each batch is committed as it is done.
+	// Fails if the table sets asked for have no shape tables (SetObjectShapes).
+	bool UpdateObjectShapes(int verbose, bool updateStatic, bool updateActive, bool onlyMissing,
+		class PgMapError &errStr);
 	bool DropBboxIndices(int verbose, class PgMapError &errStr);
 
 	bool CheckNodesExistForWays(class PgMapError &errStr);

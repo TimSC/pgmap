@@ -2569,19 +2569,41 @@ bool PgAdmin::UpdateBboxes(int verbose, bool updateStatic, bool updateActive, cl
 	if(!SplitWrapped(prefixes, verbose, errStr))
 		return false;
 
-	// The shapes kept for map renderers, where there are tables for them: the
-	// base tables' first, which the active ones' relations may be made from,
-	// and in each, ways before the relations made from them
+	work->commit();
+
+	return true;
+}
+
+bool PgAdmin::UpdateObjectShapes(int verbose, bool updateStatic, bool updateActive, bool onlyMissing,
+	class PgMapError &errStr)
+{
+	std::string nativeErrStr;
+	std::shared_ptr<pqxx::transaction_base> work(this->sharedWork->work);
+	if(!work)
+		throw runtime_error("Transaction has been deleted");
+
+	// The base tables' first, which the active ones' relations may be made
+	// from, and in each, ways before the relations made from them
+	std::vector<std::string> prefixes;
+	if(updateStatic) prefixes.push_back(this->tableStaticPrefix);
+	if(updateActive) prefixes.push_back(this->tableModPrefix);
+	bool any = false;
+	for(const std::string &prefix : prefixes)
+		any = any || DbCheckTableExists(*dbconn, work.get(), prefix + "way_shapes");
+	if(!any)
+	{
+		errStr.errStr = "There are no shape tables to fill in: add them first (\"Add/drop way and relation shapes\")";
+		return false;
+	}
 	for(const std::string &prefix : prefixes)
 		for(const char *kind : {"way", "relation"})
 		{
-			ok = DbUpdateObjectShapes(*dbconn, work.get(), verbose, prefix, kind, onlyMissingWays, nativeErrStr);
+			bool ok = DbUpdateObjectShapes(*dbconn, work.get(), verbose, prefix, kind, onlyMissing, nativeErrStr);
 			errStr.errStr = nativeErrStr;
 			if(!ok) return ok;
 		}
 
 	work->commit();
-
 	return true;
 }
 
@@ -2649,12 +2671,6 @@ bool PgAdmin::SplitWrapped(const std::vector<std::string> &prefixes, int verbose
 		return false;
 	work.commit();
 	return true;
-}
-
-bool PgAdmin::SplitWrappedRelationBboxes(int verbose, class PgMapError &errStr)
-{
-	// The base tables first: the active ones' relations may hold theirs
-	return SplitWrapped({this->tableStaticPrefix, this->tableModPrefix, this->tableTestPrefix}, verbose, errStr);
 }
 
 bool PgAdmin::DropBboxIndices(int verbose, class PgMapError &errStr)

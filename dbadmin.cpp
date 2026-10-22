@@ -2318,8 +2318,9 @@ int64_t DbSplitWrappedRelationBboxes(pqxx::connection &c, pqxx::transaction_base
 // (see WayShapeSql and RelationShapeSql), for the live ways and relations of
 // the table set. Kept apart from the live tables, filling them in only adds
 // rows, where updating every live row would write the tables out again, and
-// nothing else reads them. Every edit keeps them up to date, and "Update
-// way/relation bboxes" fills them in; they have no index but their key.
+// nothing else reads them. Every edit keeps them up to date, and "Fill in
+// way and relation shapes" (DbUpdateObjectShapes) fills them in; they have no
+// index but their key.
 //
 // <prefix>visible_way_shapes and <prefix>visible_relation_shapes show the
 // shapes of what is visible, as the visible* views do the objects: the table

@@ -276,10 +276,9 @@ checks what `&&` finds with `ST_Intersects`; the map call (in bbox mode),
 Overpass and extracts do. `ST_XMin`/`ST_XMax` of such a box still give -180
 and 180.
 
-Edits and "Update way/relation bboxes" work boxes out this way. For a map
-whose boxes were worked out before, "Split relation bboxes that go round the
-world" (option k) works out again only the boxes wider than half the world,
-on every table set: on a planet, about 800 relations, in seconds.
+Edits and "Update way/relation bboxes" (option e) work boxes out this way:
+after working out the relations' boxes, e works out again those wider than
+half the world.
 
 ### Shapes of ways and relations, for map renderers
 
@@ -313,13 +312,16 @@ would write the whole table out again, doubling it until vacuumed. On a planet
 the way shapes come to about 230 bytes a way, some 29 GB for 124 million ways,
 and the relation shapes perhaps 3 to 8 GB.
 
-Once the tables are there, every edit keeps them up to date along with the
+The tables start empty. "Fill in way and relation shapes" (option l) works
+out the shapes of everything there, ways before relations and the base
+tables before the active ones, a batch at a time, each kept as it is done,
+and removes those of objects that have gone; with "only missing" it does only
+those without one, which takes up a run that was stopped. It is a step of its
+own, apart from "Update way/relation bboxes" (option e), as on a planet it is
+a long one. From then on, every edit keeps them up to date along with the
 boxes: an edited way, a way holding a moved node, and the relations holding
-either; a deleted way or relation loses its shape. "Update way/relation
-bboxes" works out the shapes of everything there, after the boxes, ways
-before relations and the base tables before the active ones, and removes
-those of objects that have gone; with "only missing" it does only those
-without one. "Reset active tables" empties the active ones.
+either; a deleted way or relation loses its shape. "Reset active tables"
+empties the active ones.
 
 ### Indices for boxes and tags
 
