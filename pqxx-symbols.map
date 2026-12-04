@@ -1,0 +1,7 @@
+/* Keep pgmap's libpqxx template instances and their guards local. Some
+ * shared libpqxx 7.x builds also define them and otherwise free them twice. */
+{
+    local:
+        _ZN4pqxx9type_name*;
+        _ZGVN4pqxx9type_name*;
+};

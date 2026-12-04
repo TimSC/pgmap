@@ -30,7 +30,7 @@ libs = -lboost_filesystem -lboost_program_options -lprotobuf -lpqxx -lexpat -lz
 
 ifeq ($(shell uname -s),Linux)
 pqxx_link_flags = -Wl,--version-script=pqxx-symbols.map
-dump extract downloadtiles admin applydiffs checkdata swigpy2 swigpy3 quickinit: .EXTRA_PREREQS = pqxx-symbols.map
+dump extract downloadtiles admin applydiffs checkdata swigpy2 swigpy3: .EXTRA_PREREQS = pqxx-symbols.map
 endif
 
 dump: dump.cpp $(common)
@@ -59,9 +59,6 @@ swigpy3: pgmap.i $(common)
 	swig -python -py3 -c++ -DPYTHON_AWARE -DSWIGWORDSIZE64 pgmap.i
 	g++ -shared -fPIC $(cppflags) -DPYTHON_AWARE -DPY_SSIZE_T_CLEAN pgmap_wrap.cxx cppo5m/pysink.cpp $(common) ${shell python3-config --includes --libs} $(libs) $(pqxx_link_flags) -o _pgmap.so
 
-quickinit: quickinit.cpp $(common)
-	g++ $^ $(cppflags) $(libs) $(pqxx_link_flags) -o $@
-
 clean:
-	rm *.o admin dump extract applydiffs checkdata quickinit
+	rm *.o admin dump extract applydiffs checkdata
 
