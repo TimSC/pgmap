@@ -94,7 +94,7 @@ pgmap_module = Extension('_pgmap',
 		'cppo5m/io.cpp', 'cppo5m/iso8601lib/iso8601.c', 'cppo5m/pbf/fileformat.pb.cc', 'cppo5m/pbf/osmformat.pb.cc',
 		'cppGzip/EncodeGzip.cpp', 'cppGzip/DecodeGzip.cpp'],
 	swig_opts=['-c++', '-DPYTHON_AWARE', '-DSWIGWORDSIZE64'],
-	libraries=['pqxx', 'expat', 'z', 'boost_filesystem', 'boost_system', 'protobuf'],
+	libraries=['pqxx', 'expat', 'z', 'boost_filesystem', 'protobuf'],
 	language="c++",
 	extra_compile_args=["-std=c++17", '-DPY_SSIZE_T_CLEAN'] + PGMAP_CFLAGS,
 )

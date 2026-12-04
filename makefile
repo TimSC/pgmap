@@ -25,7 +25,8 @@ common = util.o osmfile.o dbquery.o dbids.o dbadmin.o dbcommon.o dbreplicate.o \
 
 osmdata = $(cppo5m) cppGzip/DecodeGzip.o cppGzip/EncodeGzip.o
 
-libs = -lboost_filesystem -lboost_program_options -lboost_system -lprotobuf -lpqxx -lexpat -lz
+# Boost.System has been header-only since Boost 1.69.
+libs = -lboost_filesystem -lboost_program_options -lprotobuf -lpqxx -lexpat -lz
 
 dump: dump.cpp $(common)
 	g++ $^ $(cppflags) $(libs) -o $@
