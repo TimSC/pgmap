@@ -9,6 +9,7 @@ import re
 import shlex
 import subprocess
 import shutil
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from packaging.version import Version
 from setuptools import setup, Extension
@@ -84,6 +85,11 @@ def get_swig_executable():
 PGMAP_CFLAGS = shlex.split(os.environ.get("PGMAP_CFLAGS", "-g0 -O1"))
 
 
+# Some shared libpqxx 7.x builds also define the header's type-name templates.
+# On ELF, keep our instances local so both libraries can destroy their own copies.
+pqxx_symbol_map = "pqxx-symbols.map"
+pqxx_link_flags = ["-Wl,--version-script=" + pqxx_symbol_map] if sys.platform.startswith("linux") else []
+
 pgmap_module = Extension('_pgmap',
 	define_macros=[('PYTHON_AWARE', '1')],
 	sources=['pgmap.i', 'util.cpp', 'dbquery.cpp', 'dbids.cpp', 'dbadmin.cpp', 'dbcommon.cpp', 'dbreplicate.cpp', 'dbdecode.cpp',
@@ -96,6 +102,8 @@ pgmap_module = Extension('_pgmap',
 	swig_opts=['-c++', '-DPYTHON_AWARE', '-DSWIGWORDSIZE64'],
 	libraries=['pqxx', 'expat', 'z', 'boost_filesystem', 'protobuf'],
 	language="c++",
+	depends=[pqxx_symbol_map],
+	extra_link_args=pqxx_link_flags,
 	extra_compile_args=["-std=c++17", '-DPY_SSIZE_T_CLEAN'] + PGMAP_CFLAGS,
 )
 
