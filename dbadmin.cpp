@@ -2278,8 +2278,9 @@ int DbUpdateRelationBboxes(pqxx::connection &conn, pqxx::transaction_base *work,
 		if(r.affected_rows() == 0) break;
 	}
 
-	// Store them: a relation with no extent has no box
-	work->exec("UPDATE " + relations + " r SET bbox = ST_MakeEnvelope(t.x1, t.y1, t.x2, t.y2, 4326) FROM " + boxes +
+	// Store them: a relation with no extent has no box, and one with no width
+	// or height a line or point (see RelationBoxSql)
+	work->exec("UPDATE " + relations + " r SET bbox = ST_Envelope(ST_MakeEnvelope(t.x1, t.y1, t.x2, t.y2, 4326)) FROM " + boxes +
 		" t WHERE r.id = t.id;");
 	work->exec("UPDATE " + relations + " r SET bbox = NULL WHERE r.bbox IS NOT NULL AND NOT EXISTS (SELECT 1 FROM " +
 		boxes + " t WHERE t.id = r.id);");

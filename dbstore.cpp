@@ -680,7 +680,10 @@ static void GetVisibleRelationBoxPiecesById(pqxx::connection &c, pqxx::transacti
 	}
 }
 
-// A relation's box as SQL: one envelope, or two collected as a multipolygon
+// A relation's box as SQL: one envelope, or two collected as a multipolygon.
+// A box with no width or height is stored as a line or point, as ST_Envelope
+// gives it and as way boxes are: ST_MakeEnvelope alone makes a polygon
+// flattened to nothing, which older GEOS versions find meets no area.
 static string RelationBoxSql(const std::vector<std::vector<double> > &pieces)
 {
 	stringstream sql;
@@ -688,7 +691,7 @@ static string RelationBoxSql(const std::vector<std::vector<double> > &pieces)
 	for(size_t i = 0; i < pieces.size(); i++)
 	{
 		const std::vector<double> &b = pieces[i];
-		sql << (i ? ", " : "") << "ST_MakeEnvelope(" << b[0] << ", " << b[1] << ", " << b[2] << ", " << b[3] << ", 4326)";
+		sql << (i ? ", " : "") << "ST_Envelope(ST_MakeEnvelope(" << b[0] << ", " << b[1] << ", " << b[2] << ", " << b[3] << ", 4326))";
 	}
 	return pieces.size() == 1 ? sql.str() : "ST_Multi(ST_Collect(ARRAY[" + sql.str() + "]))";
 }
